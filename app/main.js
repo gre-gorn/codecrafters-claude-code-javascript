@@ -20,7 +20,7 @@ async function main() {
   });
 
   const messagesArray = [{
-    role: "user", content: "Summarize the README for me."
+    role: "user", content: prompt
   }];
 
   let finalContent = null;
