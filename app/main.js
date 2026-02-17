@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { readFileSync, writeFileSync } from 'fs';
+import { exec } from 'child_process';
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -67,6 +68,23 @@ async function main() {
               }
             }
           }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "Bash",
+            "description": "Execute a shell command",
+            "parameters": {
+              "type": "object",
+              "required": ["command"],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "The command to execute"
+                }
+              }
+            }
+          }
         }
       ]
     });
@@ -115,6 +133,10 @@ async function main() {
             tool_call_id: toolCall.id,
             content: fileContent,
           });
+        }
+
+        if (functionName === "Bash") {
+          exec(args.command);
         }
 
       }
