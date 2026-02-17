@@ -1,6 +1,9 @@
 import OpenAI from "openai";
 import { readFileSync, writeFileSync } from 'fs';
-import { exec } from 'child_process';
+import { exec as execCb } from "child_process";
+import { promisify } from "util";
+
+const exec = promisify(execCb);
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -136,8 +139,24 @@ async function main() {
         }
 
         if (functionName === "Bash") {
-          exec(args.command);
+          try {
+            const { stdout, stderr } = await exec(args.command);
+
+            messagesArray.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: stdout || stderr || "",
+            });
+          }
+          catch (error) {
+            messagesArray.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: error.stderr || error.message,
+            });
+          }
         }
+
 
       }
 
