@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { readFileSync } from 'fs';
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -46,6 +47,23 @@ async function main() {
 
   if (!response.choices || response.choices.length === 0) {
     throw new Error("no choices in response");
+  }
+
+  if (response.choices.length > 0)
+  {
+    const message = response.choices[0].message;
+
+    if (message.tool_calls && message.tool_calls.length > 0)
+    {
+        const toolCall = message.tool_calls[0];
+
+        const functionName = toolCall.function.name;
+        const rawArgs = toolCall.function.arguments;
+        const args = JSON.parse(rawArgs);
+        const filePath = args.file_path;
+        const data = readFileSync(filePath, 'utf8');
+        console.log(data);
+    }
   }
 
   // You can use print statements as follows for debugging, they'll be visible when running tests.
