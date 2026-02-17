@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { readFileSync } from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -46,6 +46,27 @@ async function main() {
               "required": ["file_path"]
             }
           }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "Write",
+            "description": "Write content to a file",
+            "parameters": {
+              "type": "object",
+              "required": ["file_path", "content"],
+              "properties": {
+                "file_path": {
+                  "type": "string",
+                  "description": "The path of the file to write to"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "The content to write to the file"
+                }
+              }
+            }
+          }
         }
       ]
     });
@@ -73,13 +94,29 @@ async function main() {
         const rawArgs = toolCall.function.arguments;
         const args = JSON.parse(rawArgs);
         const filePath = args.file_path;
-        const data = readFileSync(filePath, 'utf8');
 
-        messagesArray.push({
-          role: "tool",
-          tool_call_id: toolCall.id,
-          content: data,
-        });
+        if (functionName === "Read") {
+          const data = readFileSync(filePath, 'utf8');
+          messagesArray.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: data,
+          });
+        }
+
+        if (functionName === "Write") {
+          const fileContent = args.content;
+          writeFileSync(filePath, fileContent, {
+            encoding: 'utf8',
+            flag: 'w'
+          });
+          messagesArray.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: fileContent,
+          });
+        }
+
       }
 
     }
